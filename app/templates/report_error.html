@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<section>
+  <p class="message error" role="alert">{{ error }}</p>
+  <p><a href="{{ url_for('energy.index', **filters) }}">Обновить экран</a></p>
+</section>
+{% endblock %}

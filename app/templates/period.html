@@ -1,0 +1,24 @@
+    <dl>
+      {% for label, value in summary_metrics(summary, comparison is not none) %}
+        <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+      {% endfor %}
+    </dl>
+    {% if chart %}
+      <img src="data:image/png;base64,{{ chart }}" alt="График потребления. Значения и покрытие доступны в таблице ниже.">
+      <details>
+        <summary>{{ 'Суточные суммы' if detail == 'day' else 'Суммы по интервалам' }}</summary>
+        <p class="hint">Пустые интервалы без измерений показаны пробелами на графике. Для недель указаны даты понедельников.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Интервал (UTC)</th><th scope="col">Сумма, кВт⋅ч</th><th scope="col">Покрытие</th></tr></thead>
+            <tbody>
+              {% for label, total, count, expected in summary.intervals(period, detail) %}
+                <tr><td>{{ label }}</td><td>{{ total | kwh }}</td><td>{{ count }} из {{ expected }} часов</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    {% else %}
+      <p>Нет данных за выбранные даты.</p>
+    {% endif %}

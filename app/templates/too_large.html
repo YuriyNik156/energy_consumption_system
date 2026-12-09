@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<section>
+  <p class="message error" role="alert">Размер запроса превышает 5 МиБ.</p>
+  <p><a href="{{ url_for('energy.index') }}">Вернуться к загрузке и истории</a></p>
+</section>
+{% endblock %}

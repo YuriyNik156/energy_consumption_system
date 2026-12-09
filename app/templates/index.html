@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block content %}
+<section>
+  <h2>Загрузка CSV</h2>
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="message {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
+  {% endfor %}
+  <form action="{{ url_for('energy.upload') }}" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ token }}">
+    <label>CSV-файлы
+      <input type="file" name="file" accept=".csv,text/csv" aria-describedby="csv-hint" multiple required>
+    </label>
+    <button type="submit">Загрузить</button>
+  </form>
+  <p class="hint" id="csv-hint">От 1 до 5 файлов, до 5 МиБ на весь запрос. Время в UTC, до 50 000 измерений на сессию.</p>
+</section>
+
+<section>
+  <h2>Потребление</h2>
+  <form method="get" action="{{ url_for('energy.index') }}">
+    <fieldset>
+      <legend>Период A (UTC)</legend>
+      <label>Дата начала<input type="date" name="start" value="{{ filters.start }}" required></label>
+      <label>Дата окончания<input type="date" name="end" value="{{ filters.end }}" required></label>
+    </fieldset>
+    <fieldset>
+      <legend>Период B (UTC, для сравнения)</legend>
+      <label>Дата начала<input type="date" name="start_b" value="{{ filters.start_b }}"></label>
+      <label>Дата окончания<input type="date" name="end_b" value="{{ filters.end_b }}"></label>
+    </fieldset>
+    <label>Детализация
+      <select name="detail">
+        {% for key, label in details.items() %}
+          <option value="{{ key }}"{% if key == filters.detail %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="actions">
+      <button type="submit" name="mode" value="single">Показать A</button>
+      <button type="submit" name="mode" value="compare">Сравнить A и B</button>
+    </div>
+  </form>
+  {% if error %}
+    <p class="message error" role="alert">{{ error }}</p>
+  {% elif results %}
+    <div class="actions">
+      {% for format in report_types %}
+        <a href="{{ url_for('energy.download_report', format=format, revision=revision, **filters) }}">Скачать {{ format | upper }}</a>
+      {% endfor %}
+    </div>
+    {% for period, summary in results %}
+      {% set chart = charts[loop.index0] %}
+      {% set detail = filters.detail %}
+      <article>
+        <h3>{{ period_title(period, ('Период A · ' if loop.first else 'Период B · ') if comparison is not none else '') }}</h3>
+        {% include "period.html" %}
+      </article>
+    {% endfor %}
+    {% if comparison is not none %}
+      <div>
+        <h3>Разница B − A</h3>
+        <p>{{ difference_label(comparison) }}</p>
+      </div>
+    {% endif %}
+  {% else %}
+    <p>Загрузите CSV или выберите даты для просмотра.</p>
+  {% endif %}
+</section>
+<section>
+  <h2>История загрузок</h2>
+  {% if uploads %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Файл</th><th scope="col">Загружен (UTC)</th><th scope="col">Измерения</th><th scope="col">Сумма, кВт⋅ч</th></tr></thead>
+        <tbody>
+          {% for upload in uploads %}
+            <tr><td>{{ upload.original_name }}</td><td>{{ upload.created_at }}</td><td>{{ upload.row_count }}</td><td>{{ upload.total_kwh | kwh }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>В этой сессии пока нет загрузок.</p>
+  {% endif %}
+</section>
+{% endblock %}
